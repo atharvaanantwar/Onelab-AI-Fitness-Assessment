@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-04-01T15:36:03.122727",
+  "summary": {
+    "total_transactions_completed": 421,
+    "total_settlements": 423,
+    "total_transaction_amount_cents": 3961677,
+    "total_settlement_amount_cents": 3966673,
+    "matched_count": 422,
+    "matched_amount_cents": 3965031,
+    "unmatched_transaction_count": 1,
+    "unmatched_transaction_value_cents": 1640,
+    "unmatched_settlement_count": 2,
+    "unmatched_settlement_value_cents": -13358,
+    "duplicate_count": 2,
+    "rounding_discrepancy_count": 1,
+    "orphan_refund_count": 0,
+    "overall_difference_cents": "-4996",
+    "reconciliation_rate": 100.2375296912114
+  },
+  "gaps_injected": {
+    "timing_mismatch": "TIMING_MISMATCH: TX_ID=7b777e0d-2376-45e9-877b-4f04f3be574e, settled in next month",
+    "rounding_difference": "ROUNDING_DIFF: Settlement c5d0db99-e79d-44b2-a12e-d460ccfb0074, diff=2 cents",
+    "duplicate_entry": "DUPLICATE: Transaction c4cc7696-98d3-4204-ade0-08be2f25d512 settled twice",
+    "orphan_refund": "ORPHAN_REFUND: Settlement e7e51f25-8808-4c23-ab96-83919cc67bc9, tx_id=fab9efe9-3405-425c-8119-61d3e15eb855"
+  },
+  "detections": {
+    "duplicates_found": 2,
+    "orphan_refunds_found": 0,
+    "rounding_discrepancies_found": 1,
+    "unmatched_transactions": 1,
+    "unmatched_settlements": 2
+  }
+}

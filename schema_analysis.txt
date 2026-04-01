@@ -1,0 +1,121 @@
+"""
+Schema Analysis & Recommendations
+==================================
+
+Evaluates proposed schema improvements for the financial reconciliation system.
+Provides critical assessment of each suggestion with production-oriented decisions.
+"""
+
+EVALUATION = """
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ SCHEMA IMPROVEMENT EVALUATION                                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+
+1. REFUND TRACEABILITY (original_transaction_id in transactions)
+─────────────────────────────────────────────────────────────────
+   Status: NOT IMPLEMENTED (Current approach is sufficient)
+
+   Rationale:
+   • Current model handles this: Refunds are settlements with negative amounts
+     that reference a transaction_id (the original payment).
+   • System already detects orphan refunds (Gap 4) when settlement.transaction_id
+     has no matching transaction.
+   • Adding original_transaction_id to transactions table creates redundancy.
+   • Alternative approach (better): Track refund lineage in settlements with
+     a "related_settlement_id" field if needed for multi-step refunds.
+
+   Decision: Keep simple. Orphan refund detection already solves the problem.
+
+
+2. SETTLEMENT STATUS (settlement_status column)
+───────────────────────────────────────────────
+   Status: ✓ IMPLEMENTED
+
+   Rationale:
+   • Production-critical: Settlements can be pending, completed, failed, or
+     reversed. Reconciliation must distinguish settled vs. unsettled.
+   • Current model only tracks bank settlement existence, not bank settlement
+     state.
+   • Affects reconciliation logic: Can't assume settlement.transaction_id with
+     NULL status is a real match.
+   • Real-world: Banks may report pending settlements that later fail or clear.
+
+   Improvement: Add settlement_status ENUM('pending', 'completed', 'failed',
+                                            'reversed')
+   Default: 'completed' (maintains backward compatibility with existing data).
+
+
+3. UNIQUE CONSTRAINTS (Prevent duplicates at DB level)
+──────────────────────────────────────────
+   Status: CONDITIONALLY IMPLEMENTED
+
+   Rationale:
+   • Gap 3 intentionally creates duplicates to test detection. Cannot add
+     constraint without breaking test scenarios.
+   • Solution: Add constraints to production systems, document that test data
+     violates them. Use TEST_MODE flag.
+   • Realistic constraint: UNIQUE(batch_id, transaction_id) would prevent
+     the same transaction being settled twice in the same batch.
+
+   Improvement: Add conditional constraint:
+   - Production: UNIQUE(transaction_id, settlement_date) per batch window
+   - Testing: Remove constraint for Gap 3 scenario
+   - Document: Note that duplicates are caught by reconciliation logic, not DB.
+
+
+4. TIMEZONE HANDLING (timezone column)
+──────────────────────────────────────
+   Status: NOT IMPLEMENTED (UTC handles this)
+
+   Rationale:
+   • Adding timezone column introduces complexity without solving the core issue.
+   • Problem: "Month-end" is ambiguous across timezones. But this is a
+     BUSINESS RULE question, not a schema question.
+   • Solution: All timestamps stored in UTC (enforced). Reconciliation rules
+     define "month-end" at business level (e.g., "all transactions settled by
+     31-Mar 23:59:59 UTC").
+   • If multi-timezone reporting needed: Query at application level, not schema.
+
+   Better approach: Store timezone in company/merchant master data, not per
+   transaction. Transaction always in UTC. Reconciliation rules apply UTC cutoff.
+
+   Decision: Keep UTC only. Add documentation about reconciliation cutoff rules.
+
+
+5. AUDIT FIELDS (created_at, updated_at)
+────────────────────────────────────
+   Status: ✓ IMPLEMENTED
+
+   Rationale:
+   • Essential for debugging: When was record created? When was it last changed?
+   • Compliance: Fintech systems need audit trails for regulatory requirements.
+   • Troubleshooting: Identifies late submissions, reconciliation timing issues.
+   • Operational: Detects data quality issues (e.g., settlements created hours
+     after they should be settled).
+
+   Improvement:
+   - Add created_at (DATETIME, triggers on INSERT)
+   - Add updated_at (DATETIME, triggers on UPDATE)
+   - Optional: Add updated_by to track who made changes (for production systems)
+
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ SUMMARY OF CHANGES                                                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+
+IMPLEMENT:
+  ✓ settlement_status ENUM column
+  ✓ created_at, updated_at audit fields
+
+DOCUMENT BUT DON'T IMPLEMENT:
+  ~ Unique constraints (noted in comments, not enforced in test data)
+  ~ Timezone handling (via documented reconciliation rules, not schema)
+
+NOT NEEDED:
+  ✗ original_transaction_id (orphan detection covers this)
+
+└─────────────────────────────────────────────────────────────────────────────┘
+"""
+
+print(EVALUATION)
